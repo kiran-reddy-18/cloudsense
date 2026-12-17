@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venue beacon console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <h1>Venue beacon console</h1>
+    <div class="conn" id="conn" role="status"><span class="dot" id="connDot"></span><span id="connTxt">Connecting…</span></div>
+  </div>
+  <nav class="wrap tabs" aria-label="Sections">
+    <a href="#dashboard" data-tab="dashboard">Dashboard</a>
+    <a href="#venue" data-tab="venue">Venue detail</a>
+    <a href="#notify" data-tab="notify">Notifications</a>
+    <a href="#setup" data-tab="setup">Venues &amp; beacons</a>
+    <a href="#scanner" data-tab="scanner">Scanner</a>
+    <a href="#connection" data-tab="connection">Connection</a>
+  </nav>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<main class="wrap">
+
+  <!-- DASHBOARD -->
+  <section id="v-dashboard" class="view">
+    <div class="hero">
+      <div class="readout">
+        <div class="mute-l">Visitors inside all venues</div>
+        <div class="big" id="dTotal">–</div>
+        <div class="mute-l" id="dUpdated">Waiting for data</div>
+      </div>
+      <div class="vgrid" id="dVenues"></div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <div class="ph"><h2>Footfall today</h2><select id="dHourVenue" aria-label="Venue for footfall chart"></select></div>
+        <div class="hours" id="dHours"></div>
+        <div class="axis" id="dAxis"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>Latest arrivals and exits</h2><a href="#venue" class="lnk">Open venue</a></div>
+        <ul class="feed" id="dFeed"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENUE DETAIL -->
+  <section id="v-venue" class="view" hidden>
+    <div class="ph"><h2 class="h1">Venue detail</h2><select id="vSel" aria-label="Venue"></select></div>
+    <div class="stats" id="vStats"></div>
+    <div class="cols">
+      <div class="panel">
+        <div class="ph"><h2>Devices inside now</h2><input id="vSearch" type="search" placeholder="Search device" aria-label="Search devices"></div>
+        <div class="scroll tbl"><table class="stack"><thead><tr><th>Device</th><th>Type</th><th>Signal</th><th>Arrived</th><th>Last seen</th></tr></thead><tbody id="vPresence"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h2>Event log</h2>
+        <div class="scroll tbl"><table class="stack"><thead><tr><th>Time</th><th>Device</th><th>Event</th><th>Signal</th></tr></thead><tbody id="vEvents"></tbody></table></div>
+        <button id="vMore" class="ghost">Load older events</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOTIFICATIONS -->
+  <section id="v-notify" class="view" hidden>
+    <div class="cols">
+      <form class="panel" id="nForm">
+        <h2>Send a push notification</h2>
+        <div class="row2">
+          <div><label for="nAud">Audience</label>
+            <select id="nAud">
+              <option value="venue">Everyone inside a venue</option>
+              <option value="all">Everyone inside any venue</option>
+              <option value="recent">Arrived in the last N minutes</option>
+              <option value="dwell">Stayed longer than N minutes</option>
+            </select></div>
+          <div id="nVenueWrap"><label for="nVenue">Venue</label><select id="nVenue"></select></div>
+          <div id="nMinWrap" hidden><label for="nMin">Minutes</label><input id="nMin" type="number" min="1" value="15"></div>
+          <div><label for="nWhen">Send</label>
+            <select id="nWhen"><option value="now">Now</option><option value="later">At a set time</option></select></div>
+          <div id="nAtWrap" hidden><label for="nAt">Date and time</label><input id="nAt" type="datetime-local"></div>
+        </div>
+        <label for="nTitle">Title</label>
+        <input id="nTitle" maxlength="65" required>
+        <label for="nBody">Message</label>
+        <textarea id="nBody" rows="3" maxlength="240" required></textarea>
+        <label for="nLink">Open link when tapped (optional)</label>
+        <input id="nLink" type="url" placeholder="https://">
+        <p class="mute" id="nReach">Audience size: –</p>
+        <button class="pri" type="submit" id="nSend">Send notification</button>
+        <p class="msg" id="nMsg" role="status"></p>
+      </form>
+      <div>
+        <div class="phone" aria-label="Notification preview"><div class="scr"><div class="clock" id="nClock"></div>
+          <div class="nt"><div class="na"><span class="ic"></span>Venue app · now</div><b id="pvT">Title</b><div id="pvB">Message</div></div></div></div>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <h2>Automatic rules</h2>
+        <div id="rules"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>History</h2><button class="ghost" id="nRefresh">Refresh</button></div>
+        <div class="scroll tbl"><table class="stack"><thead><tr><th>Sent</th><th>Title</th><th>Audience</th><th>Recipients</th><th>Status</th><th></th></tr></thead><tbody id="nHist"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENUES & BEACONS -->
+  <section id="v-setup" class="view" hidden>
+    <div class="cols">
+      <form class="panel" id="sForm">
+        <h2 id="sFormTitle">Add a venue</h2>
+        <input type="hidden" id="sId">
+        <label for="sName">Venue name</label><input id="sName" required>
+        <label for="sCap">Capacity (people)</label><input id="sCap" type="number" min="1" required>
+        <label for="sWarn">Capacity alert at (%)</label><input id="sWarn" type="number" min="1" max="100" value="90">
+        <div class="btns"><button class="pri" type="submit">Save venue</button><button type="button" class="ghost" id="sCancel" hidden>Cancel edit</button></div>
+        <p class="msg" id="sMsg" role="status"></p>
+      </form>
+      <div class="panel">
+        <h2>Venues</h2>
+        <div id="sList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCANNER -->
+  <section id="v-scanner" class="view" hidden>
+    <div class="cols">
+      <form class="panel" id="cForm">
+        <h2>Detection settings</h2>
+        <label for="cRssi">Minimum signal to count as inside</label>
+        <div class="rng"><input type="range" id="cRssi" min="-100" max="-40"><output id="oRssi"></output></div>
+        <label for="cInt">Scan interval</label>
+        <div class="rng"><input type="range" id="cInt" min="1" max="30"><output id="oInt"></output></div>
+        <label for="cExit">Mark as left after unseen for</label>
+        <div class="rng"><input type="range" id="cExit" min="10" max="600" step="10"><output id="oExit"></output></div>
+        <div class="tog"><div><b>Auto-connect to app users</b><div class="mute">Connect to phones running the venue app to link them to an account for push notifications</div></div><input type="checkbox" id="cAuto" aria-label="Auto-connect to app users"></div>
+        <div class="tog"><div><b>Count devices without the app</b><div class="mute">Count anonymous phones using rotating Bluetooth addresses</div></div><input type="checkbox" id="cAnon" aria-label="Count devices without the app"></div>
+        <button class="pri" type="submit">Save settings</button>
+        <p class="msg" id="cMsg" role="status"></p>
+      </form>
+      <div class="panel">
+        <div class="ph"><h2>Scanners</h2><button class="ghost" id="cRefresh">Refresh</button></div>
+        <div id="cScanners"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONNECTION -->
+  <section id="v-connection" class="view" hidden>
+    <form class="panel narrow" id="kForm">
+      <h2>Backend connection</h2>
+      <label for="kApi">REST API base URL</label><input id="kApi" type="url" required>
+      <label for="kWs">WebSocket URL (leave empty to use polling)</label><input id="kWs" placeholder="ws://localhost:8000/ws">
+      <label for="kTok">Access token (optional)</label><input id="kTok" type="password" autocomplete="off">
+      <label for="kPoll">Polling interval (ms)</label><input id="kPoll" type="number" min="1000" step="500">
+      <div class="btns"><button class="pri" type="submit">Save and reconnect</button><button type="button" class="ghost" id="kTest">Test connection</button></div>
+      <p class="msg" id="kMsg" role="status"></p>
+      <p class="mute">The API contract this console expects is in API.md.</p>
+    </form>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
